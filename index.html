@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Palace: the card game</title>
+<meta name="claude:search" content="A playable Palace (Shithead) card game against one to four computer opponents. Swap your face-up cards, burn the pile, and play your last cards blind on a lamplit kitchen table. House rules are adjustable.">
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--wood:#3a2118;--cloth:#1f5c63;--ink:#f8ecd6;--card:#fff9ea;--brick:#9e3b32;--gold:#efb64a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}
+body{margin:0;min-height:100%;font:15px/1.45 Figtree,sans-serif;color:var(--ink);background:radial-gradient(ellipse at 50% 0,#ffc97a40,transparent 60%),repeating-linear-gradient(92deg,#0000 0 38px,#0003 38px 40px),var(--wood)}
+main{max-width:920px;margin:auto;padding:14px}
+h1,h2{font-family:'Young Serif',serif;font-weight:400;margin:.2em 0}h1{font-size:46px}
+button,select{font:600 14px Figtree,sans-serif;border-radius:20px;border:0;padding:8px 15px;background:var(--gold);color:#2b160d;cursor:pointer}
+button:disabled{opacity:.4}button:focus-visible{outline:3px solid #fff}
+label{display:inline-block;margin:6px 14px 6px 0}
+.table{background:radial-gradient(#2b7a80,var(--cloth) 70%);border:10px solid #5b3422;border-radius:44px;box-shadow:0 18px 40px #0009,inset 0 0 40px #0006;padding:14px}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center}
+.seat{text-align:center;padding:6px;border-radius:16px;min-width:150px}.seat.on,.me.on{box-shadow:0 0 0 3px var(--gold)}
+.av{font-size:28px}
+.c{width:54px;height:78px;border-radius:8px;background:var(--card);color:#22181a;border:0;padding:0;font:400 21px/1.1 'Young Serif',serif;box-shadow:0 3px 7px #0007;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;flex:none}
+button.c:disabled{opacity:1}.red{color:var(--brick)}
+.back{background:radial-gradient(circle at 50% 38%,var(--gold) 0 7px,#0000 8px),repeating-linear-gradient(45deg,var(--brick) 0 5px,#873028 5px 10px);border:3px solid var(--card)}
+.sm .c{width:34px;height:48px;font-size:13px}
+.stack{position:relative;display:inline-block}.stack .c+.c{position:absolute;left:4px;top:-6px}
+.sel{transform:translateY(-10px);outline:3px solid var(--gold)}
+.mid{min-height:150px;margin:12px 0;gap:30px;text-align:center}
+.drop{animation:drop .25s}@keyframes drop{from{transform:translateY(-30px) rotate(-12deg);opacity:0}}
+.burn{animation:burn .9s}@keyframes burn{30%{background:#f7862a;box-shadow:0 0 60px #f7862a}}
+.me{margin-top:10px;padding:10px;border-radius:20px;text-align:center}
+#msg{font-size:17px;font-weight:700;text-align:center;min-height:50px}
+dialog{background:#4a2b1f;color:var(--ink);border:2px solid var(--gold);border-radius:18px;max-width:520px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:500px){.c{width:46px;height:68px}.table{border-width:6px;border-radius:24px;padding:8px}}
+body{background:radial-gradient(ellipse 60% 45% at 50% 30%,#ffb45a55,transparent),radial-gradient(circle at 50% 40%,#43233f,#170d1d 80%) fixed}
+h1{font-size:64px;color:var(--gold);text-shadow:0 4px 0 var(--brick),0 0 30px #ffb45a66;rotate:-2deg}
+.table{position:relative;background:repeating-linear-gradient(45deg,#fff1 0 1px,#0000 1px 4px),radial-gradient(ellipse at 50% 40%,#27877f,#14504f 60%,#0b2c33);border:14px solid;border-color:#8a5231 #6b3c24 #4a2717;outline:3px solid var(--gold);outline-offset:-18px;box-shadow:0 30px 60px #000c,0 6px 0 #2c160d,inset 0 0 80px #000a;padding:22px 16px}
+button:not(.c){box-shadow:0 4px 0 #8c5a12;transition:translate .1s}button:not(.c):active{translate:0 3px;box-shadow:0 1px 0 #8c5a12}
+.c{position:relative;background:linear-gradient(150deg,#fffdf6,#f1e2bf);box-shadow:0 1px 0 #cbb98e,0 6px 12px #0008;transition:translate .15s,outline-color .15s}
+.c .ci{position:absolute;left:5px;top:5px;display:flex;flex-direction:column;align-items:center;gap:0;font:700 12px/1 Figtree,sans-serif;z-index:2}.c .ci i{font:normal 11px/1 Georgia,serif}.c .ci.bottom{left:auto;top:auto;right:5px;bottom:5px;transform:rotate(180deg)}.c .pip{position:absolute;inset:0;display:grid;place-items:center;font:30px/1 Georgia,serif}.c.red .ci,.c.red .pip{color:#a93439}
+.c .pip{font-size:30px}.sm .c .pip{font-size:16px}.sm .c .ci{display:none}
+.c.back{background:radial-gradient(circle at 50% 40%,var(--gold) 0 15%,#0000 16%),linear-gradient(var(--gold),var(--gold)) 50% 68%/30% 32% no-repeat,repeating-conic-gradient(#a83d33 0 25%,#7d2a2c 0 50%) 0 0/12px 12px;box-shadow:inset 0 0 0 2px var(--gold),0 6px 12px #0008}
+.hand{margin-top:18px;min-height:90px;gap:0}.hand .c{width:66px;height:96px;margin:0 -2px;rotate:var(--r);translate:0 var(--y)}.hand .c.sel{translate:0 -16px}
+.lay{display:block;font-size:12px;opacity:.8;width:100%}
+.seat{position:relative;background:#0005}.av{display:inline-block;background:#fff2;border-radius:50%;padding:0 6px}
+.seat.on{animation:glow 1s infinite alternate}@keyframes glow{to{box-shadow:0 0 22px var(--gold)}}
+.seat.on .av{animation:bob .5s infinite alternate}@keyframes bob{to{translate:0 -4px;rotate:8deg}}
+.bub{position:absolute;z-index:6;top:-12px;left:50%;translate:-50%;white-space:nowrap;background:var(--card);color:#2b160d;border-radius:12px;padding:3px 10px;font-weight:700}
+.fx{position:fixed;z-index:20;pointer-events:none;margin:0}
+.banner{left:50%;top:40%;translate:-50%;white-space:nowrap;font:34px 'Young Serif';color:var(--gold);text-shadow:0 3px 0 #000,0 0 24px #f7862a}
+.win{inset:0;display:grid;place-items:center;background:#000a;pointer-events:auto;text-align:center}
+#snd{display:flex;gap:8px;justify-content:flex-end;max-width:920px;margin:auto;padding:6px 14px}#snd input{width:90px}
+.table::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(ellipse 55% 40% at 50% 28%,#ffd08a40,transparent)}@media(max-width:500px){.hand .c{width:52px;height:78px}}
+.c{overflow:hidden;border:1px solid #d8cdb8;background:linear-gradient(145deg,#fffef9 0%,#f8f1e2 58%,#e9ddc4 100%);box-shadow:0 1px 0 #fff inset,0 2px 3px #0003,0 8px 14px #0006;isolation:isolate}
+.c:not(.back)::after{content:"";position:absolute;inset:4px;border:1px solid #d9cdb8;border-radius:4px;pointer-events:none}
+.c .ci{font-size:12px}.c .ci i{font-size:10px}.c .pip{transform:translateY(1px)}
+.c.back{border:3px solid #f7ecd4;background:repeating-linear-gradient(45deg,#8d302d 0 5px,#a94038 5px 10px);box-shadow:inset 0 0 0 2px #e7c879,0 8px 14px #0007}
+.c.back::before{content:"";position:absolute;inset:5px;border:1px solid #e7c879;border-radius:2px;background:repeating-linear-gradient(-45deg,#fff2 0 1px,#0000 1px 5px),radial-gradient(circle at center,#e7c879 0 2px,#0000 3px)}
+.c.back::after{display:none}
+.stack{isolation:isolate}.stack .c{z-index:1}.stack .c+.c{z-index:2}.stack .c+.c+.c{z-index:3}
+.hand .c{transform-origin:50% 100%;transition:translate .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s ease,rotate .18s ease}
+.hand .c:hover{z-index:8;translate:0 -10px;box-shadow:0 15px 22px #000a}
+@media(max-width:500px){.c .ci{left:4px;top:4px;font-size:10px}.c .ci.bottom{left:auto;top:auto;right:4px;bottom:4px}.c .ci i{font-size:9px}.c .pip{font-size:24px}}
+</style></head><body><div id="snd"><button id="why">What’s happening?</button><button id="mute">Sound off</button><input id="vol" type="range" min="0" max="1" step=".05" value=".5" aria-label="Volume"></div><main id="app"></main>
+<dialog id="help"></dialog>
+<script>
+//ENGINE
+const R={11:'J',12:'Q',13:'K',14:'A',15:'★'},rn=r=>R[r]||r;
+const BOTS=[{n:'Marge',a:'👵',t:'Hoards her 2s and 10s',keep:9,dump:.5,burn:12},{n:'Dex',a:'🧢',t:'Loves to burn the pile',keep:1,dump:.8,burn:3},{n:'Priya',a:'🦉',t:'Watches your table cards and blocks',keep:5,dump:.6,burn:7,block:true},{n:'Ollie',a:'🐙',t:'Dumps every pair at once',keep:2,dump:1,burn:8}];
+const special=(r,c)=>r==2||r==10||r==15;
+const value=r=>({10:20,2:18,15:19}[r]||r);
+function newGame(cfg){
+ const deck=[];for(const s of'♠♥♦♣')for(let r=2;r<15;r++)deck.push({r,s});
+ if(cfg.jokers)deck.push({r:15,s:'♠'},{r:15,s:'♥'});
+ for(let i=deck.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[deck[i],deck[j]]=[deck[j],deck[i]]}
+ const players=[{n:'You',a:'🙂'},...BOTS.slice(0,cfg.n-1)].map(b=>({...b,down:deck.splice(0,3),up:deck.splice(0,3),hand:deck.splice(0,3),out:false}));
+ players.slice(1).forEach(p=>{const all=[...p.hand,...p.up].sort((a,b)=>value(b.r)-value(a.r));p.up=all.slice(0,3);p.hand=all.slice(3)});
+ return{cfg,deck,players,pile:[],burned:[],turn:0,over:false,order:[],note:''};
+}
+const zone=p=>p.hand.length?'hand':p.up.length?'up':'down';
+function legal(g,r){const t=g.pile.at(-1);if(!t||special(r))return true;if(g.cfg.seven&&t.r==7)return r<=7;return r>=t.r}
+function next(g,i){do i=(i+1)%g.players.length;while(g.players[i].out);return i}
+function begin(g){const low=p=>Math.min(...p.hand.map(c=>special(c.r)?99:c.r));g.turn=g.players.reduce((b,p,i)=>low(p)<low(g.players[b])?i:b,0)}
+function pickup(g,i,extra){const p=g.players[i],got=[...g.pile,...(extra?[extra]:[])];p.hand.push(...got);p.hand.sort((a,b)=>a.r-b.r);g.pile=[];g.turn=next(g,i);g.note=`${p.n} picked up ${got.length} card${got.length==1?'':'s'}.`}
+function play(g,i,idx){
+ const p=g.players[i],z=zone(p),cards=idx.map(k=>p[z][k]);
+ if(g.over||i!=g.turn||!cards.length||cards.some(c=>!c||c.r!=cards[0].r)||(z=='down'&&cards.length>1))return false;
+ const r=cards[0].r,ok=legal(g,r);
+ if(!ok&&z!='down')return false;
+ p[z]=p[z].filter((c,k)=>!idx.includes(k));
+ if(!ok){pickup(g,i,cards[0]);g.note=`${p.n} flipped a ${rn(r)}, too low. `+g.note;return true}
+ g.pile.push(...cards);if(r==10||g.pile.slice(-4).length==4&&g.pile.slice(-4).every(c=>c.r==r)){g.burned.push(...g.pile);g.pile=[];g.note=`${p.n} burned the pile.`}
+ if(p.hand.length&&g.deck.length){while(p.hand.length<3&&g.deck.length)p.hand.push(g.deck.pop())}
+ if(!p.hand.length&&!p.up.length&&!p.down.length&&!p.out){p.out=true;g.order.push(p.n);g.note=`${p.n} is out!`}
+ if(g.players.filter(x=>!x.out).length<=1){g.over=true;g.note=`${g.order[0]} wins.`}
+ else g.turn=next(g,i);
+ return true;
+}
+function aiMove(g,i){
+ const p=g.players[i],z=zone(p),arr=p[z];if(!arr.length)return;
+ const legalCards=arr.map((c,k)=>({c,k})).filter(x=>legal(g,x.c.r));
+ if(!legalCards.length){pickup(g,i);return}
+ const best=legalCards.sort((a,b)=>value(a.c.r)-value(b.c.r))[0],same=arr.map((c,k)=>({c,k})).filter(x=>x.c.r==best.c.r).map(x=>x.k);
+ play(g,i,z=='down'?[best.k]:same);
+}
+
+let cfg={n:4,seven:true,jokers:false,last:false,tips:true,sound:true},g=null,phase='setup',sel=[],hint='',tok=0,ac;
+const $=s=>document.querySelector(s),app=$('#app');
+function card(c,attr='',extra=''){if(!c)return '<span class="c"></span>';const red='♥♦'.includes(c.s),r=rn(c.r),s=c.s;return `<button class="c ${red?'red':''} ${c.down?'back':''} ${extra}" ${attr} aria-label="${r}${s}"><span class="ci"><b>${r}</b><i>${s}</i></span><span class="pip">${s}</span><span class="ci bottom"><b>${r}</b><i>${s}</i></span></button>`}
+function rules(){return '<h2>How to play Palace</h2><p>Get rid of every card. Play a card equal to or higher than the pile. 2 resets the pile; 10 burns it. Four of a kind also burns.</p><p>First play your hand, then your face-up table cards, then your blind cards. If you cannot play, pick up the pile. Before play, swap strong cards from your hand onto your face-up cards.</p>'}
+function setup(){tok++;phase='swap';sel=[];g=newGame(cfg);app.innerHTML=`<h1>Palace</h1><p>Swap your strongest cards onto your table, then race to empty your hand.</p><div class="row"><label>Players <select data-k="n"><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option></select></label><label><input type="checkbox" data-k="seven" checked> 7 reverses</label><label><input type="checkbox" data-k="jokers"> Jokers</label><label><input type="checkbox" data-k="tips" checked> Hints</label><button data-a="help">Rules</button></div><div class="table"><div class="row seats">${g.players.slice(1).map((p,i)=>`<div class="seat" data-seat="${i+1}"><div class="av">${p.a}</div><b>${p.n}</b><div class="sm">${p.hand.map(c=>card({down:true})).join('')}</div></div>`).join('')}</div><div class="row mid"><div><b>Draw</b><div class="c back">${g.deck.length}</div></div><div><b>Pile</b><div class="stack">${g.pile.map(c=>card(c)).join('')}</div></div></div><div id="msg">${hint||'Choose up to three cards to swap onto your table.'}</div><div class="me"><div class="row">${g.players[0].up.map((c,k)=>card(c,`data-a="swapU" data-k="${k}"`)).join('')}</div><div class="row hand">${g.players[0].hand.map((c,k)=>card(c,`data-a="swapH" data-k="${k}"`)).join('')}</div><button data-a="ready">Start playing</button></div></div>`}
+function render(){const me=g.players[0],z=zone(me);app.innerHTML=`<h1>Palace</h1><div class="row"><button data-a="help">Rules</button><button data-a="menu">New game</button></div><div class="table"><div class="row">${g.players.slice(1).map((p,i)=>`<div class="seat ${g.turn==i+1?'on':''}"><div class="av">${p.a}</div><b>${p.n}</b><div class="sm">${p.hand.map(c=>card({down:true})).join('')}</div><small>${p.hand.length+p.up.length+p.down.length} cards</small></div>`).join('')}</div><div class="row mid"><div><b>Draw ${g.deck.length}</b><div class="c back"></div></div><div><b>Pile ${g.pile.length}</b><div class="stack">${g.pile.slice(-3).map(c=>card(c)).join('')}</div></div></div><div id="msg">${g.note||hint||'Play a card equal to or higher than the pile.'}</div><div class="me ${g.turn==0?'on':''}"><div class="row">${me.up.map((c,k)=>card(c,`data-a="swapU" data-k="${k}"`)).join('')}${me.down.map(c=>card({down:true})).join('')}</div><div class="row hand">${me[z].map((c,k)=>card(c,`data-a="${z=='down'?'down':'pick'}" data-k="${k}"`,sel.includes(k)?'sel':'')).join('')}</div><div class="row"><button data-a="play" ${sel.length?'':'disabled'}>Play selected</button><button data-a="take" ${g.turn==0?'':'disabled'}>Pick up pile</button>${g.over?'<button data-a="deal">Play another round</button>':''}</div></div></div>`;if(g.over)$('#msg').textContent=g.note}
+function step(){render();const t=++tok;if(g.over||g.turn==0)return;setTimeout(()=>{if(t!=tok)return;aiMove(g,g.turn);step()},900)}
+document.addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;cfg[k]=k=='n'?+e.target.value:e.target.checked;setup()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,k=+b.dataset.k;hint='';if(a=='help'){const d=$('#help');d.innerHTML=rules()+'<button type="button" data-close-help>Got it</button>';if(!d.open)d.showModal();return}if(a=='menu')return setup();if(a=='deal'){tok++;g=newGame(cfg);phase='swap';return setup()}const me=g.players[0];if(a=='swapH')sel=[k];if(a=='swapU'){if(sel.length){const h=sel[0];[me.hand[h],me.up[k]]=[me.up[k],me.hand[h]];sel=[]}else hint='Tap a hand card first.'}if(a=='ready'){phase='play';sel=[];me.hand.sort((x,y)=>x.r-y.r);begin(g);step();return}if(a=='pick'){const c=me[z=zone(me)][k];if(!legal(g,c.r)){sel=[];hint=`${rn(c.r)} cannot be played on ${rn(g.pile.at(-1)?.r||'an empty pile')}.`}else if(sel.includes(k))sel=sel.filter(x=>x!=k);else sel=sel.length&&me[zone(me)][sel[0]].r==c.r?[...sel,k]:[k]}if(a=='play'||a=='down'){const ok=play(g,0,a=='down'?[k]:sel);sel=[];if(ok)return step()}if(a=='take'){pickup(g,0);sel=[];return step()}render()});
+$('#help').addEventListener('click',e=>{if(e.target.closest('[data-close-help]'))$('#help').close()});
+$('#why').onclick=()=>{const d=$('#help');d.innerHTML=rules()+'<button type="button" data-close-help>Got it</button>';if(!d.open)d.showModal()};
+$('#mute').onclick=()=>{cfg.sound=!cfg.sound;$('#mute').textContent=cfg.sound?'Sound on':'Sound off'};
+$('#vol').addEventListener('input',()=>{});
+setup();
+</script></body></html>
