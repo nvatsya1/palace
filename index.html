@@ -31,6 +31,7 @@ button.c:disabled{opacity:1}.red{color:var(--brick)}
 dialog{background:#4a2b1f;color:var(--ink);border:2px solid var(--gold);border-radius:18px;max-width:520px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 @media(max-width:500px){.c{width:46px;height:68px}.table{border-width:6px;border-radius:24px;padding:8px}}
+
 body{background:radial-gradient(ellipse 60% 45% at 50% 30%,#ffb45a55,transparent),radial-gradient(circle at 50% 40%,#43233f,#170d1d 80%) fixed}
 h1{font-size:64px;color:var(--gold);text-shadow:0 4px 0 var(--brick),0 0 30px #ffb45a66;rotate:-2deg}
 .table{position:relative;background:repeating-linear-gradient(45deg,#fff1 0 1px,#0000 1px 4px),radial-gradient(ellipse at 50% 40%,#27877f,#14504f 60%,#0b2c33);border:14px solid;border-color:#8a5231 #6b3c24 #4a2717;outline:3px solid var(--gold);outline-offset:-18px;box-shadow:0 30px 60px #000c,0 6px 0 #2c160d,inset 0 0 80px #000a;padding:22px 16px}
@@ -39,6 +40,7 @@ button:not(.c){box-shadow:0 4px 0 #8c5a12;transition:translate .1s}button:not(.c
 .c .ci{position:absolute;left:5px;top:5px;display:flex;flex-direction:column;align-items:center;gap:0;font:700 12px/1 Figtree,sans-serif;z-index:2}.c .ci i{font:normal 11px/1 Georgia,serif}.c .ci.bottom{left:auto;top:auto;right:5px;bottom:5px;transform:rotate(180deg)}.c .pip{position:absolute;inset:0;display:grid;place-items:center;font:30px/1 Georgia,serif}.c.red .ci,.c.red .pip{color:#a93439}
 .c .pip{font-size:30px}.sm .c .pip{font-size:16px}.sm .c .ci{display:none}
 .c.back{background:radial-gradient(circle at 50% 40%,var(--gold) 0 15%,#0000 16%),linear-gradient(var(--gold),var(--gold)) 50% 68%/30% 32% no-repeat,repeating-conic-gradient(#a83d33 0 25%,#7d2a2c 0 50%) 0 0/12px 12px;box-shadow:inset 0 0 0 2px var(--gold),0 6px 12px #0008}
+.sel{translate:0 -16px;transform:none;box-shadow:0 14px 18px #0009}.ok{outline:3px solid #8ff0b0}
 .hand{margin-top:18px;min-height:90px;gap:0}.hand .c{width:66px;height:96px;margin:0 -2px;rotate:var(--r);translate:0 var(--y)}.hand .c.sel{translate:0 -16px}
 .lay{display:block;font-size:12px;opacity:.8;width:100%}
 .seat{position:relative;background:#0005}.av{display:inline-block;background:#fff2;border-radius:50%;padding:0 6px}
@@ -50,6 +52,7 @@ button:not(.c){box-shadow:0 4px 0 #8c5a12;transition:translate .1s}button:not(.c
 .win{inset:0;display:grid;place-items:center;background:#000a;pointer-events:auto;text-align:center}
 #snd{display:flex;gap:8px;justify-content:flex-end;max-width:920px;margin:auto;padding:6px 14px}#snd input{width:90px}
 .table::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(ellipse 55% 40% at 50% 28%,#ffd08a40,transparent)}@media(max-width:500px){.hand .c{width:52px;height:78px}}
+
 .c{overflow:hidden;border:1px solid #d8cdb8;background:linear-gradient(145deg,#fffef9 0%,#f8f1e2 58%,#e9ddc4 100%);box-shadow:0 1px 0 #fff inset,0 2px 3px #0003,0 8px 14px #0006;isolation:isolate}
 .c:not(.back)::after{content:"";position:absolute;inset:4px;border:1px solid #d9cdb8;border-radius:4px;pointer-events:none}
 .c .ci{font-size:12px}.c .ci i{font-size:10px}.c .pip{transform:translateY(1px)}
@@ -88,33 +91,148 @@ function play(g,i,idx){
  if(!ok&&z!='down')return false;
  p[z]=p[z].filter((c,k)=>!idx.includes(k));
  if(!ok){pickup(g,i,cards[0]);g.note=`${p.n} flipped a ${rn(r)}, too low. `+g.note;return true}
- g.pile.push(...cards);if(r==10||g.pile.slice(-4).length==4&&g.pile.slice(-4).every(c=>c.r==r)){g.burned.push(...g.pile);g.pile=[];g.note=`${p.n} burned the pile.`}
- if(p.hand.length&&g.deck.length){while(p.hand.length<3&&g.deck.length)p.hand.push(g.deck.pop())}
- if(!p.hand.length&&!p.up.length&&!p.down.length&&!p.out){p.out=true;g.order.push(p.n);g.note=`${p.n} is out!`}
- if(g.players.filter(x=>!x.out).length<=1){g.over=true;g.note=`${g.order[0]} wins.`}
+ g.pile.push(...cards);
+ while(p.hand.length<3&&g.deck.length)p.hand.push(g.deck.pop());
+ p.hand.sort((a,b)=>a.r-b.r);
+ g.note=`${p.n} played ${cards.length>1?cards.length+' × ':''}${rn(r)}.`;
+ if(!p.hand.length&&!p.up.length&&!p.down.length){p.out=true;g.order.push(p.n);if(!g.cfg.last||g.players.filter(q=>!q.out).length<2){g.over=true;return true}}
+ const four=g.pile.length>3&&g.pile.slice(-4).every(c=>c.r==r);
+ if(r==15){const v=next(g,i),t=g.note;pickup(g,v);g.note=t+' Joker! '+g.note}
+ else if(r==10||four){g.burned.push(...g.pile);g.pile=[];g.burnt=true;g.note+=p.out?' The pile burns!':` The pile burns, so ${p.n=='You'?'you go':p.n+' goes'} again.`;if(p.out)g.turn=next(g,i)}
  else g.turn=next(g,i);
  return true;
 }
+// Uses only its own cards, the pile and other players' visible cards.
 function aiMove(g,i){
- const p=g.players[i],z=zone(p),arr=p[z];if(!arr.length)return;
- const legalCards=arr.map((c,k)=>({c,k})).filter(x=>legal(g,x.c.r));
- if(!legalCards.length){pickup(g,i);return}
- const best=legalCards.sort((a,b)=>value(a.c.r)-value(b.c.r))[0],same=arr.map((c,k)=>({c,k})).filter(x=>x.c.r==best.c.r).map(x=>x.k);
- play(g,i,z=='down'?[best.k]:same);
+ const p=g.players[i],z=zone(p);
+ if(z=='down')return play(g,i,[Math.random()*p.down.length|0]);
+ const groups={};p[z].forEach((c,k)=>{if(legal(g,c.r))(groups[c.r]??=[]).push(k)});
+ const nx=g.players[next(g,i)],seen=nx.hand.length?[]:nx.up;
+ let best,score=-1e9;
+ for(const[key,ks]of Object.entries(groups)){
+  const r=+key;let s=-value(r)+ks.length*p.dump*3;
+  if(special(r)){s-=p.keep;if(r==10&&g.pile.length>=p.burn)s+=30;if(nx.hand.length+nx.up.length+nx.down.length<4)s+=r==15?30:8}
+  if(p.block&&seen.length&&!special(r))s+=seen.filter(c=>!special(c.r)&&(g.cfg.seven&&r==7?c.r>7:c.r<r)).length*7;
+  if(s>score){score=s;best=ks}
+ }
+ if(!best){pickup(g,i);return true}
+ return play(g,i,p.dump<.7&&special(p[z][best[0]].r)?[best[0]]:best);
 }
-
-let cfg={n:4,seven:true,jokers:false,last:false,tips:true,sound:true},g=null,phase='setup',sel=[],hint='',tok=0,ac;
+//END
+let g,phase='setup',sel=[],tok=0,hint='',cfg={n:3,jokers:false,seven:true,last:false,tips:true,sound:false},ac;
 const $=s=>document.querySelector(s),app=$('#app');
-function card(c,attr='',extra=''){if(!c)return '<span class="c"></span>';const red='♥♦'.includes(c.s),r=rn(c.r),s=c.s;return `<button class="c ${red?'red':''} ${c.down?'back':''} ${extra}" ${attr} aria-label="${r}${s}"><span class="ci"><b>${r}</b><i>${s}</i></span><span class="pip">${s}</span><span class="ci bottom"><b>${r}</b><i>${s}</i></span></button>`}
-function rules(){return '<h2>How to play Palace</h2><p>Get rid of every card. Play a card equal to or higher than the pile. 2 resets the pile; 10 burns it. Four of a kind also burns.</p><p>First play your hand, then your face-up table cards, then your blind cards. If you cannot play, pick up the pile. Before play, swap strong cards from your hand onto your face-up cards.</p>'}
-function setup(){tok++;phase='swap';sel=[];g=newGame(cfg);app.innerHTML=`<h1>Palace</h1><p>Swap your strongest cards onto your table, then race to empty your hand.</p><div class="row"><label>Players <select data-k="n"><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option></select></label><label><input type="checkbox" data-k="seven" checked> 7 reverses</label><label><input type="checkbox" data-k="jokers"> Jokers</label><label><input type="checkbox" data-k="tips" checked> Hints</label><button data-a="help">Rules</button></div><div class="table"><div class="row seats">${g.players.slice(1).map((p,i)=>`<div class="seat" data-seat="${i+1}"><div class="av">${p.a}</div><b>${p.n}</b><div class="sm">${p.hand.map(c=>card({down:true})).join('')}</div></div>`).join('')}</div><div class="row mid"><div><b>Draw</b><div class="c back">${g.deck.length}</div></div><div><b>Pile</b><div class="stack">${g.pile.map(c=>card(c)).join('')}</div></div></div><div id="msg">${hint||'Choose up to three cards to swap onto your table.'}</div><div class="me"><div class="row">${g.players[0].up.map((c,k)=>card(c,`data-a="swapU" data-k="${k}"`)).join('')}</div><div class="row hand">${g.players[0].hand.map((c,k)=>card(c,`data-a="swapH" data-k="${k}"`)).join('')}</div><button data-a="ready">Start playing</button></div></div>`}
-function render(){const me=g.players[0],z=zone(me);app.innerHTML=`<h1>Palace</h1><div class="row"><button data-a="help">Rules</button><button data-a="menu">New game</button></div><div class="table"><div class="row">${g.players.slice(1).map((p,i)=>`<div class="seat ${g.turn==i+1?'on':''}"><div class="av">${p.a}</div><b>${p.n}</b><div class="sm">${p.hand.map(c=>card({down:true})).join('')}</div><small>${p.hand.length+p.up.length+p.down.length} cards</small></div>`).join('')}</div><div class="row mid"><div><b>Draw ${g.deck.length}</b><div class="c back"></div></div><div><b>Pile ${g.pile.length}</b><div class="stack">${g.pile.slice(-3).map(c=>card(c)).join('')}</div></div></div><div id="msg">${g.note||hint||'Play a card equal to or higher than the pile.'}</div><div class="me ${g.turn==0?'on':''}"><div class="row">${me.up.map((c,k)=>card(c,`data-a="swapU" data-k="${k}"`)).join('')}${me.down.map(c=>card({down:true})).join('')}</div><div class="row hand">${me[z].map((c,k)=>card(c,`data-a="${z=='down'?'down':'pick'}" data-k="${k}"`,sel.includes(k)?'sel':'')).join('')}</div><div class="row"><button data-a="play" ${sel.length?'':'disabled'}>Play selected</button><button data-a="take" ${g.turn==0?'':'disabled'}>Pick up pile</button>${g.over?'<button data-a="deal">Play another round</button>':''}</div></div></div>`;if(g.over)$('#msg').textContent=g.note}
-function step(){render();const t=++tok;if(g.over||g.turn==0)return;setTimeout(()=>{if(t!=tok)return;aiMove(g,g.turn);step()},900)}
+const red=c=>'♥♦'.includes(c.s)?'red':'';
+const card=(c,at='',cls='')=>`<button class="c ${red(c)} ${cls}" data-id="${uid(c)}" data-c="${rn(c.r)}${c.r==15?'':c.s}" ${at||'disabled'} aria-label="${rn(c.r)} ${c.r==15?'joker':c.s}"><span class="ci top"><b>${rn(c.r)}</b><i>${c.r==15?'★':c.s}</i></span><span class="pip">${c.r==15?'★':c.s}</span><span class="ci bottom"><b>${rn(c.r)}</b><i>${c.r==15?'★':c.s}</i></span></button>`;
+const ids=new WeakMap();let nid=0;const uid=c=>ids.get(c)||(ids.set(c,++nid),nid);
+const back=(at='',c)=>`<button ${c?`data-id="${uid(c)}"`:''} class="c back" ${at||'disabled'} aria-label="face-down card"></button>`;
+const rules=()=>`<h2>How to play</h2><p>Get rid of your hand, then your three face-up cards, then your three face-down cards.</p>
+<div class="row"><span>${card({r:9,s:'♣'})}<br>1. Hand</span><span>${card({r:13,s:'♥'})}<br>2. Face-up</span><span>${back()}<br>3. Blind</span></div>
+<p><b>A normal turn:</b> the pile shows a ${card({r:6,s:'♦'})}. You play one or more cards of one rank, 6 or higher, then draw back to three. If you can't, you take the whole pile.</p>
+<p><b>2</b> goes on anything and resets the pile.<br><b>10</b> goes on anything and burns the pile. You go again.<br><b>Four of a rank</b> in a row also burns it.${cfg.seven?'<br><b>7</b>: the next card must be 7 or lower (2 and 10 still work).':''}${cfg.jokers?'<br><b>Joker ★</b>: the next player takes the pile.':''}<br>Aces are high. A blind card that's too low goes to your hand with the pile.</p>`;
+function beep(f){if(!cfg.sound)return;ac??=new AudioContext();const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=f;v.gain.value=.06;o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+.09)}
+function setup(){
+ phase='setup';tok++;
+ const box=(k,t)=>`<label><input type="checkbox" data-k="${k}" ${cfg[k]?'checked':''}> ${t}</label>`;
+ app.innerHTML=`<h1>Palace</h1><p>The kitchen-table game also known as Shithead. Shed all your cards before your friends do.</p>
+ <div class="table"><h2>Pull up a chair</h2><label>Players <select data-k="n">${[2,3,4,5].map(n=>`<option ${n==cfg.n?'selected':''}>${n}</option>`).join('')}</select></label>
+ <p>${BOTS.slice(0,cfg.n-1).map(b=>`${b.a} <b>${b.n}</b>: ${b.t}`).join('<br>')}</p>
+ ${box('seven','7 means "go lower"')}${box('jokers','Add 2 jokers')}${box('last','Play on until one loser is left')}${box('tips','Rule reminders')}${box('sound','Sound')}
+ <p><button data-a="deal">Deal the cards</button></p>${rules()}</div>`;
+}
+function render(){
+ const me=g.players[0],z=zone(me),mine=phase=='play'&&g.turn==0&&!g.over&&!me.out,top=g.pile.at(-1);
+ const stacks=(p,live)=>`<div class="row">${[0,1,2].map(k=>`<span class="stack">${k<p.down.length?back(live&&z=='down'?`data-a="down" data-k="${k}"`:'',p.down[k]):''}${p.up[k]?card(p.up[k],live&&(phase=='swap'||z=='up')?`data-a="${phase=='swap'?'swapU':'pick'}" data-k="${k}"`:'',live&&z=='up'&&sel.includes(k)?'sel':''):''}</span>`).join('')}</div>`;
+ const need=!top?'Anything goes':g.cfg.seven&&top.r==7?'7 or lower (or 2, 10)':top.r==2?'Reset: anything goes':rn(top.r)+' or higher';
+ const stuck=mine&&z!='down'&&!me[z].some(c=>legal(g,c.r));
+ let msg=g.over?(g.cfg.last?`Finishing order: ${g.order.join(', ')}. ${g.players.find(p=>!p.out).n} is left holding cards and loses.`:`${g.order[0]=='You'?'You win':g.order[0]+' wins'}! All their cards are gone: hand, face-up and face-down.`)
+  :phase=='swap'?'Set your table. Tap a hand card, then a face-up card to swap. High cards, 2s and 10s are good to save.'
+  :hint||(stuck?'Nothing you hold can be played. Pick up the pile.':mine?(z=='down'?'Your turn: flip a face-down card and hope.':'Your turn. Tap cards of one rank, then Play.'):g.note);
+ app.innerHTML=`<div class="row"><button data-a="help">How to play</button><button data-a="deal">New round</button><button data-a="menu">Change rules</button></div>
+ <div class="table"><div class="row">${g.players.slice(1).map((p,i)=>`<div class="seat sm ${g.turn==i+1&&phase=='play'?'on':''}"><span class="av">${p.a}</span> <b>${p.n}</b><br>${p.out?'Out of cards':p.hand.length+' in hand'}<br><br>${stacks(p)}</div>`).join('')}</div>
+ <div class="row mid ${g.burnt?'burn':''}"><div>${g.deck.length?back():''}<br>Draw: ${g.deck.length}</div><div><div class="row">${g.pile.slice(-4).map((c,i,a)=>card(c,'',i==a.length-1?'drop':'')).join('')||'Empty pile'}</div>${g.pile.length} in pile<br><b>Play ${need}</b></div></div>
+ <div id="msg" aria-live="polite">${msg}</div>
+ <div class="me ${mine?'on':''}">${stacks(me,!me.out&&(mine||phase=='swap'))}<p class="row">${me.hand.map((c,k)=>card(c,mine||phase=='swap'?`data-a="${phase=='swap'?'swapH':'pick'}" data-k="${k}"`:'',(z=='hand'||phase=='swap')&&sel.includes(k)?'sel':'')).join('')}</p>
+ ${phase=='swap'?'<button data-a="ready">Start playing</button>':g.over?'<button data-a="deal">Play another round</button>':stuck?'<button data-a="take">Pick up the pile</button>':`<button data-a="play" ${mine&&sel.length?'':'disabled'}>Play ${sel.length||''}</button>`}</div></div>
+ ${g.cfg.tips?'<p>2 resets. 10 and four of a kind burn.'+(g.cfg.seven?' 7 sends the next card lower.':'')+(g.cfg.jokers?' ★ hands over the pile.':'')+'</p>':''}`;
+ g.burnt=false;
+}
+function step(){
+ render();const t=++tok;
+ if(g.over||g.turn==0&&!g.players[0].out)return;
+ setTimeout(()=>{if(t!=tok)return;aiMove(g,g.turn);beep(330);step()},g.players[0].out?350:1100);
+}
 document.addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;cfg[k]=k=='n'?+e.target.value:e.target.checked;setup()});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,k=+b.dataset.k;hint='';if(a=='help'){const d=$('#help');d.innerHTML=rules()+'<button type="button" data-close-help>Got it</button>';if(!d.open)d.showModal();return}if(a=='menu')return setup();if(a=='deal'){tok++;g=newGame(cfg);phase='swap';return setup()}const me=g.players[0];if(a=='swapH')sel=[k];if(a=='swapU'){if(sel.length){const h=sel[0];[me.hand[h],me.up[k]]=[me.up[k],me.hand[h]];sel=[]}else hint='Tap a hand card first.'}if(a=='ready'){phase='play';sel=[];me.hand.sort((x,y)=>x.r-y.r);begin(g);step();return}if(a=='pick'){const c=me[z=zone(me)][k];if(!legal(g,c.r)){sel=[];hint=`${rn(c.r)} cannot be played on ${rn(g.pile.at(-1)?.r||'an empty pile')}.`}else if(sel.includes(k))sel=sel.filter(x=>x!=k);else sel=sel.length&&me[zone(me)][sel[0]].r==c.r?[...sel,k]:[k]}if(a=='play'||a=='down'){const ok=play(g,0,a=='down'?[k]:sel);sel=[];if(ok)return step()}if(a=='take'){pickup(g,0);sel=[];return step()}render()});
-$('#help').addEventListener('click',e=>{if(e.target.closest('[data-close-help]'))$('#help').close()});
-$('#why').onclick=()=>{const d=$('#help');d.innerHTML=rules()+'<button type="button" data-close-help>Got it</button>';if(!d.open)d.showModal()};
-$('#mute').onclick=()=>{cfg.sound=!cfg.sound;$('#mute').textContent=cfg.sound?'Sound on':'Sound off'};
-$('#vol').addEventListener('input',()=>{});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,k=+b.dataset.k;hint='';
+ if(a=='help'){$('#help').innerHTML=rules()+'<form method="dialog"><button>Back to the table</button></form>';return $('#help').showModal()}
+ if(a=='menu')return setup();
+ if(a=='deal'){tok++;g=newGame({...cfg});phase='swap';sel=[];return render()}
+ const me=g.players[0];
+ if(a=='swapH')sel=[k];
+ if(a=='swapU'){if(sel.length){const h=sel[0];[me.hand[h],me.up[k]]=[me.up[k],me.hand[h]];sel=[]}else hint='Tap a hand card first.'}
+ if(a=='ready'){phase='play';sel=[];me.hand.sort((x,y)=>x.r-y.r);begin(g);g.note=`${g.players[g.turn].n} start${g.turn?'s':''} with the lowest card.`;return step()}
+ if(a=='pick'){const c=me[zone(me)][k];
+  if(!legal(g,c.r)){sel=[];hint=`${rn(c.r)} can't go on ${rn(g.pile.at(-1).r)}: ${g.pile.at(-1).r==7&&g.cfg.seven?'after a 7 you need 7 or lower':'it needs to be equal or higher'}.`}
+  else if(sel.includes(k))sel=sel.filter(x=>x!=k);
+  else sel=sel.length&&me[zone(me)][sel[0]].r==c.r?[...sel,k]:[k]}
+ if(a=='play'||a=='down'){const ok=play(g,0,a=='down'?[k]:sel);sel=[];if(ok){beep(520);return step()}}
+ if(a=='take'){pickup(g,0);sel=[];return step()}
+ render();
+});
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function sfx(k){if(!cfg.sound)return;ac??=new AudioContext();const t=ac.currentTime,v=ac.createGain(),vol=+$('#vol').value;v.connect(ac.destination);
+ const tone=(f,at,d,type='triangle')=>{const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.value=f;a.gain.setValueAtTime(vol*.2,t+at);a.gain.exponentialRampToValueAtTime(.001,t+at+d);o.connect(a).connect(v);o.start(t+at);o.stop(t+at+d)};
+ if(k=='win')[523,659,784,1047].forEach((f,i)=>tone(f,i*.12,.3));
+ else if(k=='burn')[220,165,110,70].forEach((f,i)=>tone(f,i*.06,.25,'sawtooth'));
+ else if(k=='deal')for(let i=0;i<9;i++)tone(900,i*.07,.03);
+ else if(k=='flip'){tone(400,0,.08);tone(800,.09,.1)}
+ else tone(k=='take'?150:260,0,k=='take'?.25:.06)}
+beep=()=>sfx('put');
+function move(el,from,delay=0,flip){if(calm||!from)return;const to=el.getBoundingClientRect(),dx=from.left-to.left,dy=from.top-to.top;if(!flip&&Math.abs(dx)+Math.abs(dy)<2)return;
+ el.animate([{transform:`translate(${dx}px,${dy}px)`+(flip?' rotateY(180deg) scale(1.4)':'')},{transform:`translate(${dx/2}px,${dy/2-30}px)`+(flip?' rotateY(90deg) scale(1.6)':''),offset:.5},{transform:'none'}],{duration:flip?700:380,delay,easing:'cubic-bezier(.3,.7,.3,1)',fill:'backwards'})}
+function ghost(html,at){const d=document.createElement('div');d.innerHTML=html;const e=d.firstElementChild;e.classList.add('fx');e.removeAttribute('data-id');Object.assign(e.style,{left:at.left+'px',top:at.top+'px'});document.body.append(e);return e}
+function banner(t){const d=ghost(`<div class="banner">${t}</div>`,{left:0,top:0});d.style.left=d.style.top='';setTimeout(()=>d.remove(),1100)}
+const seat=i=>(i?document.querySelectorAll('.seat')[i-1]:$('.me'))?.getBoundingClientRect();
+const LINES={Marge:['Saving that for later, dear.','Oh, my knees.','Patience pays.'],Dex:['Light it up!','Ugh, seriously?','Too easy.'],Priya:['As calculated.','Noted.','I saw that coming.'],Ollie:['Two for one!','Splash!','Take ’em all!']};
+function say(i,k){const p=g.players[i],s=document.querySelectorAll('.seat')[i-1];if(!i||!s||!LINES[p.n])return;s.insertAdjacentHTML('beforeend',`<div class="bub">${LINES[p.n][k]}</div>`)}
+let last={};const base=render;
+render=function(){
+ const old={};app.querySelectorAll('[data-id]').forEach(e=>old[e.dataset.id]=e.getBoundingClientRect());
+ const fresh=last.g!=g;base();
+ const deck=$('.mid > div')?.getBoundingClientRect(),pileEl=$('.mid > div+div'),pr=pileEl.getBoundingClientRect(),actor=fresh?0:last.turn;
+ const blind=!fresh&&g.players[actor].down.length<last.down[actor];
+ app.querySelectorAll('[data-id]').forEach((e,n)=>{const was=old[e.dataset.id],onPile=pileEl.contains(e);
+  if(fresh)move(e,deck,n*60);else if(was)move(e,was,0,blind&&onPile);else move(e,onPile?seat(actor):deck,0,blind&&onPile)});
+ document.querySelectorAll('.seat').forEach((s,i)=>{const p=g.players[i+1];if(!p.out)s.insertAdjacentHTML('beforeend',`<div><b>${p.hand.length+p.up.length+p.down.length}</b> cards left</div>`)});
+ const me=g.players[0],z=zone(me),row=$('.me p');row.classList.add('hand');
+ [...row.children].forEach((e,i,a)=>{const o=i-(a.length-1)/2;e.style.setProperty('--r',o*Math.min(5,30/a.length)+'deg');e.style.setProperty('--y',Math.min(14,o*o*1.5)+'px')});
+ $('.me .row').insertAdjacentHTML('afterbegin','<span class="lay">Your table: face-up cards sit on top of blind cards</span>');
+ row.insertAdjacentHTML('beforebegin','<span class="lay">Your hand</span>');
+ if(phase=='play'&&g.turn==0&&!g.over&&z!='down')app.querySelectorAll('.me [data-a="pick"]').forEach(e=>legal(g,me[z][+e.dataset.k].r)&&e.classList.add('ok'));
+ if(fresh)sfx('deal');
+ else{
+  const burned=g.burned.length-last.burned;
+  if(burned){const four=g.burned.at(-1).r!=10;banner(four?'Four of a kind! 🔥':'Burned! 🔥');sfx('burn');say(actor,0);
+   g.burned.slice(-4).forEach((c,i)=>{const e=ghost(card(c),{left:pr.left+pr.width/2-60+i*20,top:pr.top});e.animate([{},{filter:'sepia(1) saturate(6)',offset:.4},{transform:'translateY(-70px) rotate(25deg) scale(.2)',opacity:0}],{duration:900,fill:'forwards'}).onfinish=()=>e.remove()});
+   for(let i=0;i<18&&!calm;i++){const e=ghost('<div>✦</div>',{left:pr.left+pr.width/2,top:pr.top+30});e.style.color=i%2?'#f7862a':'#efb64a';e.animate([{},{transform:`translate(${Math.random()*200-100}px,${-Math.random()*120}px)`,opacity:0}],800).onfinish=()=>e.remove()}
+  }else if(last.pile.length&&!g.pile.length){const v=g.players.findIndex((p,i)=>p.hand.length>last.hand[i]);
+   banner(`${g.players[v].n} ${v?'takes':'take'} the pile`);sfx('take');say(v,1);
+   last.pile.slice(-6).forEach((c,i)=>{const e=ghost(card(c),pr),to=seat(v);e.animate([{},{transform:`translate(${to.left+to.width/2-pr.left}px,${to.top-pr.top}px) scale(.5)`,opacity:.3}],{duration:550,delay:i*60,fill:'both'}).onfinish=()=>e.remove()})}
+  else if(g.pile.length>last.pile.length){const r=g.pile.at(-1).r;if(blind)sfx('flip');if(r==2){banner('Reset! Any card goes');say(actor,2)}else if(blind||g.pile.length-last.pile.length>1)say(actor,2)}
+  if(g.over&&!last.over){sfx('win');const lost=g.cfg.last?g.players.find(p=>!p.out).n=='You':g.order[0]!='You';
+   const w=ghost(`<div class="win"><div><h1>${lost?'Defeat':'Victory!'}</h1><p>${$('#msg').textContent}</p><button>Back to the table</button></div></div>`,{left:0,top:0});w.querySelector('button').onclick=()=>w.remove();
+   for(let i=0;i<40&&!calm&&!lost;i++){const e=ghost('<div>♦</div>',{left:Math.random()*innerWidth,top:-20});e.style.color=['#efb64a','#e0645a','#8ff0b0'][i%3];e.animate([{},{transform:`translateY(${innerHeight}px) rotate(720deg)`}],{duration:1500+Math.random()*1500,fill:'forwards'}).onfinish=()=>e.remove()}}
+ }
+ last={g,turn:g.turn,over:g.over,pile:[...g.pile],burned:g.burned.length,hand:g.players.map(p=>p.hand.length),down:g.players.map(p=>p.down.length)};
+};
+function explain(){if(phase=='setup'||!g)return'Deal a round first. You shed your hand, then your face-up cards, then your blind cards.';
+ if(g.over)return $('#msg').textContent;if(phase=='swap')return'Swap your best cards onto the table, then start. They are what you play after your hand runs out.';
+ const t=g.pile.at(-1),me=g.players[0],z=zone(me),need=!t||t.r==2?'any card can be played':g.cfg.seven&&t.r==7?'you need 7 or lower, a 2 or a 10':`you need ${rn(t.r)} or higher, a 2 or a 10`;
+ return(g.turn?`${g.players[g.turn].n} is playing. On the current pile, `:'Your turn: ')+need+'. '+(z=='down'?'A blind card that is too low sends it and the pile to your hand.':'With no legal card, you pick up the whole pile.')}
+$('#why').onclick=()=>banner2(explain());
+function banner2(t){$('#help').innerHTML=`<p>${t}</p><form method="dialog"><button>Got it</button></form>`;$('#help').showModal()}
+const mute=()=>$('#mute').textContent=cfg.sound?'Sound on':'Sound off';$('#mute').onclick=()=>{cfg.sound=!cfg.sound;if(g)g.cfg.sound=cfg.sound;mute()};document.addEventListener('change',mute);
+const base2=setup;setup=function(){document.querySelectorAll('.fx').forEach(e=>e.remove());base2();last={};
+ $('.table').insertAdjacentHTML('afterbegin','<div class="row">'+[['Hand','Play these first. Draw back to three while the draw pile lasts.'],['Face-up','Everyone can see these. They open up once your hand and the draw pile are empty.'],['Blind','Nobody knows them, including you. Flip one at a time, last of all.']].map(([n,t],i)=>`<button type="button" onclick="banner2('${t}')">${i+1}. ${n}</button>`).join('')+'</div>')};
 setup();
 </script></body></html>
